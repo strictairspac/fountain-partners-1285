@@ -51,6 +51,14 @@ def command_handler(args, service, actor):
         return {"events": service.events(actor, args.after)}
     if command == "measurements":
         return service.measurements(actor, args.generation)
+    if command == "gate-roster" or command == "roster":
+        return service.gate_roster(actor, getattr(args, "generation", None))
+    if command == "gate-page":
+        return service.gate_page(actor, args.after, args.generation, args.limit,
+                                args.source, args.ceiling)
+    if command == "gate":
+        payload = input_file(args.input) if args.input else {}
+        return service.gate_dispatch(actor, payload, args.key)
     body = input_file(args.input)
     if command == "search":
         return service.search(actor, body, args.observe)
@@ -58,6 +66,12 @@ def command_handler(args, service, actor):
         return service.preview(actor, body)
     if command == "feedback":
         return service.add_feedback(actor, body)
+    if command in {"gate-trip", "trip"}:
+        return service.gate_open_trip(actor, body, args.key)
+    if command in {"gate-pass", "pass"}:
+        return service.gate_issue_pass(actor, body, args.key)
+    if command in {"gate-check", "check"}:
+        return service.gate_verify_page(actor, body, args.key)
     return service.edit(actor, command, body, args.key)
 
 

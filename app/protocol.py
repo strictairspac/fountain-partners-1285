@@ -43,6 +43,14 @@ def query_integer(query, field, default=None, optional=False):
     return int(raw)
 
 
+def generation_param(query):
+    for field in ("generation", "version", "roster_generation", "gen"):
+        value = query_integer(query, field, optional=True)
+        if value is not None:
+            return value
+    return None
+
+
 def dispatch_get(service, actor, path, query):
     if path == "/v1/profile":
         return service.profile()
@@ -50,11 +58,27 @@ def dispatch_get(service, actor, path, query):
         return service.info(actor)
     if path == "/v1/deltas":
         return service.deltas(actor, query_integer(query, "after", 0),
-                              query_integer(query, "ceiling", optional=True), query_integer(query, "limit", 25))
+                              query_integer(query, "ceiling", optional=True), query_integer(query, "limit", 25),
+                              generation_param(query))
     if path == "/v1/audit":
         return {"events": service.events(actor, query_integer(query, "after", 0))}
     if path == "/v1/measurements":
         return service.measurements(actor, query_integer(query, "generation"))
+    if path in {"/v1/gate/page", "/v1/gate/pages", "/v1/roster/page", "/v1/gate/changes"}:
+        source = "changes" if path.endswith("/changes") else query.get("source", "roster")
+        return service.gate_page(
+            actor, query_integer(query, "after", 0),
+            generation_param(query),
+            query_integer(query, "limit", 25), source,
+            query_integer(query, "ceiling", optional=True))
+    if path in {"/v1/gate/roster", "/v1/roster", "/v1/gate/snapshot"}:
+        return service.gate_roster(actor, generation_param(query))
+    if path in {"/v1/gate/manifest", "/v1/gate/trip", "/v1/trips"}:
+        return service.gate_manifest(
+            actor, query.get("trip_id") or query.get("bus_id"),
+            generation_param(query))
+    if path == "/v1/gate/overview":
+        return service.gate_overview(actor)
     raise Missing("No such endpoint")
 
 
@@ -65,6 +89,19 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path in {"/v1/gate/trips", "/v1/trips", "/v1/gate/open"}:
+        return service.gate_open_trip(actor, payload, key)
+    if path in {"/v1/gate/passes", "/v1/passes", "/v1/gate/issue"}:
+        return service.gate_issue_pass(actor, payload, key)
+    if path in {"/v1/gate/verify", "/v1/gate/check", "/v1/gate/check-page",
+                "/v1/gate/verify-page"}:
+        return service.gate_verify_page(actor, payload, key)
+    if path in {"/v1/gate/run", "/v1/gate/run-check"}:
+        return service.gate_run(actor, payload, key=key)
+    if path in {"/v1/gate/close", "/v1/gate/close-trip"}:
+        return service.gate_close_trip(actor, payload, key)
+    if path == "/v1/gate":
+        return service.gate_dispatch(actor, payload, key)
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

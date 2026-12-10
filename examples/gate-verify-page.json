@@ -1,0 +1,7 @@
+{
+  "action": "verify",
+  "trip_id": "SHISHUI-BUS-01",
+  "after": 0,
+  "limit": 25,
+  "gate_id": "gate-1"
+}

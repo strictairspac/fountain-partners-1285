@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -76,7 +76,30 @@ CREATE TABLE IF NOT EXISTS responses (
     created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (impression, item, event)
 );
+CREATE TABLE IF NOT EXISTS gate_trips (
+    trip_id TEXT PRIMARY KEY,
+    generation INTEGER NOT NULL REFERENCES releases(generation),
+    state TEXT NOT NULL DEFAULT 'open' CHECK(state IN ('open','closed')),
+    page_size INTEGER NOT NULL DEFAULT 25 CHECK(page_size BETWEEN 1 AND 100),
+    capacity INTEGER CHECK(capacity IS NULL OR capacity > 0),
+    created_by TEXT NOT NULL,
+    gate_id TEXT NOT NULL DEFAULT 'gate-0',
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    closed TEXT
+);
+CREATE TABLE IF NOT EXISTS gate_passes (
+    trip_id TEXT NOT NULL REFERENCES gate_trips(trip_id),
+    team_id TEXT NOT NULL,
+    generation INTEGER NOT NULL REFERENCES releases(generation),
+    gate_id TEXT NOT NULL,
+    pass_no TEXT NOT NULL,
+    issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (trip_id, team_id)
+);
 CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
 CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
+CREATE INDEX IF NOT EXISTS gate_passes_generation ON gate_passes(generation);
+CREATE INDEX IF NOT EXISTS gate_passes_gate ON gate_passes(gate_id);
+CREATE INDEX IF NOT EXISTS gate_trips_generation ON gate_trips(generation);
 """

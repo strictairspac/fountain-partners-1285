@@ -1,0 +1,8 @@
+{
+  "action": "open",
+  "trip_id": "SHISHUI-BUS-01",
+  "bus_id": "SHISHUI-BUS-01",
+  "generation": 1,
+  "gate_id": "gate-1",
+  "page_size": 25
+}
